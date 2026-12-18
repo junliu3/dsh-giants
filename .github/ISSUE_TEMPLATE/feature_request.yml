@@ -1,0 +1,29 @@
+name: Feature request
+description: New platform, better query hints, report format ideas
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What are you trying to do
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would help
+      description: For a new platform, name the site, the public page/search URL, and what signal it gives (stars, downloads, comments, price...).
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - New data source / platform
+        - Query recipes / playbook
+        - Report template
+        - Plugin tools / config
+        - Something else
+    validations:
+      required: true

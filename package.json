@@ -1,0 +1,66 @@
+{
+  "name": "dsh-giants",
+  "version": "0.1.0",
+  "description": "DeepSeek Harness plugin: 站在巨人的肩膀上 (Shoulders of Giants) — prior-art search across GitHub, Hacker News, Reddit, Bilibili and more before you build anything.",
+  "type": "module",
+  "main": "lib/index.js",
+  "exports": {
+    ".": "./lib/index.js",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "lib",
+    "python/giants",
+    "skill",
+    "scripts",
+    "cordis.patch.yml",
+    "README.md",
+    "README_zh.md"
+  ],
+  "scripts": {
+    "doctor": "node scripts/doctor.mjs",
+    "selftest": "node scripts/selftest.mjs",
+    "check": "node scripts/check-manifest.mjs",
+    "test": "python -m unittest discover -s tests -t . -v"
+  },
+  "keywords": [
+    "dsh",
+    "dsh-plugin",
+    "dsh-giants",
+    "deepseek-harness",
+    "shoulders-of-giants",
+    "prior-art",
+    "competitive-research",
+    "market-research",
+    "idea-validation",
+    "github-search",
+    "hacker-news",
+    "reddit",
+    "bilibili",
+    "product-hunt",
+    "skill"
+  ],
+  "author": "junliu3",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/junliu3/dsh-giants.git"
+  },
+  "homepage": "https://github.com/junliu3/dsh-giants#readme",
+  "bugs": {
+    "url": "https://github.com/junliu3/dsh-giants/issues"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  },
+  "peerDependencies": {
+    "@deepseek-ai/cordis": "^4.0.1"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dshTarget": "0.2.1-rc.5",
+  "private": true
+}
