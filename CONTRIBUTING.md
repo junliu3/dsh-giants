@@ -8,9 +8,9 @@ stdlib-only Python engine, Markdown playbooks, and offline tests.
 | Path | What lives there |
 |---|---|
 | `lib/` | DSH plugin: config, Python runner, the five `giants_*` tools |
-| `python/giants/` | Search engine (parsers, orchestration, report library, doctor, CLI) |
-| `skill/` | The same workflow packaged as a skill: `SKILL.md` + `references/` + thin CLI shim |
-| `scripts/` | `check-manifest.mjs`, `selftest.mjs`, `doctor.mjs` |
+| `python/giants/` | Search engine (parsers, orchestration, report library, doctor, CLI, MCP server) |
+| `skill/` | Skill source: `SKILL.md` + `references/` + thin CLI shim; `scripts/build-skill.mjs` bundles it with the engine into `dist/shoulders-of-giants/` for Claude Code / Codex |
+| `scripts/` | `check-manifest.mjs`, `selftest.mjs`, `doctor.mjs`, `build-skill.mjs`, `install-agents.mjs`, `mcp_server.py` |
 | `tests/` | Offline `unittest` suite; network calls are always patched |
 
 ## Ground rules
@@ -44,6 +44,8 @@ python -m unittest discover -s tests -t . -v
 node --check lib/config.js && node --check lib/runner.js && node --check lib/tools.js && node --check lib/index.js
 node scripts/check-manifest.mjs
 node scripts/selftest.mjs            # add --online for a real end-to-end search
+node scripts/build-skill.mjs         # self-contained skill folder (also validates frontmatter)
+node scripts/install-agents.mjs --dry-run
 ```
 
 ## Changing tool schemas

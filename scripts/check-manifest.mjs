@@ -41,6 +41,20 @@ for (const required of ['SKILL.md', 'references/query-recipes.md', 'references/p
     errors.push(`skill/${required} is missing`);
   }
 }
+for (const required of ['scripts/mcp_server.py', 'scripts/build-skill.mjs', 'scripts/install-agents.mjs', 'python/giants/mcp_server.py']) {
+  if (!fs.existsSync(path.join(ROOT, required))) {
+    errors.push(`${required} is missing`);
+  }
+}
+const skillMd = fs.readFileSync(path.join(ROOT, 'skill', 'SKILL.md'), 'utf8').replace(/\r\n/g, '\n');
+const frontmatter = skillMd.match(/^---\n([\s\S]*?)\n---\n/);
+if (!frontmatter || !/^name:\s*shoulders-of-giants\s*$/m.test(frontmatter[1])) {
+  errors.push('skill/SKILL.md frontmatter must declare name: shoulders-of-giants');
+} else {
+  const desc = frontmatter[1].match(/^description:\s*(.+)$/m);
+  if (!desc) errors.push('skill/SKILL.md frontmatter is missing description');
+  else if (desc[1].length > 500) errors.push(`skill/SKILL.md description is ${desc[1].length} chars (max 500 for Codex)`);
+}
 
 // Never execute anything here: createTools only builds objects.
 const cfg = resolveConfig({});

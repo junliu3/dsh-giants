@@ -2,7 +2,7 @@
 
 **English** | [简体中文](README_zh.md)
 
-**站在巨人的肩膀上 · Shoulders of Giants** — a [DeepSeek Harness](https://github.com/deepseek-ai) plugin that checks whether someone has already built your idea before you spend a week building it.
+**站在巨人的肩膀上 · Shoulders of Giants** — checks whether someone has already built your idea before you spend a week building it. One engine, three front doors: a [DeepSeek Harness](https://github.com/deepseek-ai) plugin, a **Claude Code / Codex skill**, and an **MCP server** (`shoulders-of-giants`) any MCP client can call.
 
 Tell the model what you want to make. `dsh-giants` searches GitHub, Hacker News, Reddit, Bilibili, Hugging Face, npm, Hackaday and V2EX in parallel, walks the model through the platforms that have no public search API (Product Hunt, 抖音, 小红书, 公众号, X, LinkedIn, Threads, Discord, Substack, DIY / 3D-printing communities …), and produces a **prior-art due-diligence report**: who built it, how far they got, what you can reuse for free, what gap is actually left, and whether to build, fork, combine or walk away.
 
@@ -18,6 +18,7 @@ Tell the model what you want to make. `dsh-giants` searches GitHub, Hacker News,
 
 ## Features
 
+- **Three front doors, one engine** — DeepSeek Harness plugin (`dsh-giants`), Claude Code / Codex skill (`shoulders-of-giants`), and an MCP stdio server; all three share the same `python/giants/` engine and the same five tools.
 - **Eight sources in one call** — GitHub stars/license/last-push, HN points/comments, Reddit score/subreddit, Bilibili plays/author/date, Hugging Face downloads, npm monthly downloads, Hackaday projects, V2EX threads. No keys required; `GITHUB_TOKEN` is optional for a higher GitHub limit.
 - **Failure is data, not an error** — a timeout or 403 on one site shows up as `partial` / `error` in `source_status`; the other sources still return. The report must say which platforms were not covered instead of pretending nobody built it.
 - **Model-usable method, not just search** — `giants_playbook` serves the 6-step workflow, six query families (literal / category / complaint / mechanism / template / platform slang), per-platform `site:` recipes and the report template. The bundled `skill/` folder is the same method as a standalone skill.
@@ -75,6 +76,40 @@ npm run doctor
 
 Checks: Python version, engine import + tokenizer, library write access, GitHub token (optional), network reachability of GitHub / HN / Bilibili. Each failed check carries a fix hint.
 
+## Use with Claude Code & Codex
+
+One command builds the self-contained skill folder and wires both agents (user scope; your project folders are untouched):
+
+```bash
+node scripts/install-agents.mjs
+```
+
+| What | Where |
+|---|---|
+| Claude Code personal skill | `~/.claude/skills/shoulders-of-giants/` |
+| Codex personal skill | `~/.agents/skills/shoulders-of-giants/` |
+| Claude Code MCP server | `claude mcp add --scope user shoulders-of-giants -- python <skill>/scripts/mcp_server.py` |
+| Codex MCP server | `codex mcp add shoulders-of-giants -- python <skill>/scripts/mcp_server.py` (writes `[mcp_servers.shoulders-of-giants]` in `~/.codex/config.toml`) |
+
+Flags: `--claude`, `--codex`, `--skills-only`, `--python <exe>`, `--dry-run`. The skill folder is assembled from `skill/` + `python/giants/` into `dist/shoulders-of-giants/` and needs nothing from this repo afterwards — only Python 3.9+.
+
+Then restart the agent:
+
+- **Claude Code** — invoke `/shoulders-of-giants`, or just describe the idea ("我想做一个…先看看有没有人做过"). MCP tools appear as `giants_search`, `giants_playbook`, `giants_save_report`, `giants_library`, `giants_doctor`; `claude mcp list` should show `√ Connected`.
+- **Codex** — invoke `$shoulders-of-giants`, or just describe the idea. Skills are discovered from `~/.agents/skills/` (project scope: `.agents/skills/`) and picked by the `description` frontmatter; changes are detected automatically (restart if not).
+
+Manual setup if you prefer not to run the installer:
+
+```bash
+node scripts/build-skill.mjs                    # → dist/shoulders-of-giants/
+cp -r dist/shoulders-of-giants ~/.claude/skills/shoulders-of-giants
+cp -r dist/shoulders-of-giants ~/.agents/skills/shoulders-of-giants
+claude mcp add --scope user shoulders-of-giants -- python ~/.claude/skills/shoulders-of-giants/scripts/mcp_server.py
+codex mcp add shoulders-of-giants -- python ~/.agents/skills/shoulders-of-giants/scripts/mcp_server.py
+```
+
+How the two layers divide the job: the **skill** is the method (6 steps, six query families, platform playbook, report template, verdicts) and can drive the bundled CLI script by itself; the **MCP server** is the deterministic engine (the same five tools as the DSH plugin, the same 8 public sources) so the model does not have to shell out. Use both or either. Without DSH, reports land in `~/.shoulders-of-giants/` (override with `GIANTS_DATA_DIR`); inside DSH the plugin keeps using `~/.dsh/data/giants/`.
+
 ## Usage
 
 ### In chat
@@ -125,6 +160,15 @@ python skill/scripts/giants_search.py --idea "..." -q "..." --profile ai --md ou
 
 Useful flags: `--profile`, `--sources github,hn,reddit`, `--limit`, `--timeout`, `--json` (print full JSON), `--quiet`.
 
+Start the MCP stdio server by hand (this is what Claude Code / Codex launch):
+
+```bash
+python scripts/mcp_server.py             # from the repo root (or <skill>/scripts/mcp_server.py once installed)
+python scripts/mcp_server.py --version
+```
+
+stdout carries JSON-RPC only; the ready line and tracebacks go to stderr.
+
 ## Output
 
 Everything lands in one folder per item. Search runs keep raw evidence; reports keep the finished Markdown plus metadata.
@@ -140,6 +184,8 @@ Everything lands in one folder per item. Search runs keep raw evidence; reports 
         ├── report.md           the 巨人报告 (sections 0–8)
         └── meta.json           id, idea, slug, created_at, chars
 ```
+
+The library root is `~/.dsh/data/giants/` inside the DSH plugin. Without DSH (MCP server, skill CLI, `python -m giants.cli`) it defaults to `~/.shoulders-of-giants/` — override with `GIANTS_DATA_DIR` or `--data-dir`. The DSH plugin always passes its own path through `GIANTS_DATA_DIR`.
 
 Report ids are `YYYYMMDD-<slug>` (slug: `[a-z0-9-]`, falls back to `idea`; same slug twice a day gets `-2`, `-3`). `giants_library` only accepts ids matching `^[a-z0-9][a-z0-9-]{1,64}$`, so a bad id cannot walk out of the folder.
 
@@ -209,7 +255,10 @@ Platforms that cannot be searched directly (登录墙 / 无公开搜索) are doc
 | A row says `error` or `partial` | Normal on restricted networks. The model should cover that platform via `site:` search; the report must list it under coverage |
 | GitHub `403` / rate limited | Unauthenticated search API allows 10 requests/min; don't run twice within a minute, or set `githubToken` |
 | `doctor` library check fails | Set `dataDir` to a writable folder in `cordis.patch.yml` |
-| Saved report is missing | Check `~/.dsh/data/giants/reports/`; report ids are printed by `giants_save_report` |
+| Saved report is missing | DSH: `~/.dsh/data/giants/reports/`; Claude Code / Codex: `~/.shoulders-of-giants/reports/`; report ids are printed by `giants_save_report` |
+| Claude Code / Codex don't see the skill or tools | Re-run `node scripts/install-agents.mjs`, restart the agent, then check `claude mcp list` / `codex mcp list` |
+| Claude Code MCP shows failed to connect | Run `python ~/.claude/skills/shoulders-of-giants/scripts/mcp_server.py` by hand — it should print `MCP server v0.2.0 ready` and wait on stdin; if `python` is not found, re-install with `--python C://path//to//python.exe` |
+| Skill fires in Claude Code but Codex ignores it | Codex matches on the frontmatter `description` (≤500 chars) and reads `~/.agents/skills/`; confirm the folder sits there (not `~/.codex/skills/` on current Codex) |
 
 ## Limitations
 
@@ -220,18 +269,27 @@ Platforms that cannot be searched directly (登录墙 / 无公开搜索) are doc
 - **The verdict is a judgement, not a guarantee.** It is only as good as the queries and the verification the model did; the report keeps the queries and raw evidence so you can re-run and audit it.
 - One idea per run. No cross-run dedupe of giants.
 
-## As a standalone skill
+## Repository layout & the standalone skill
 
-`skill/` is the same method packaged as a skill for hosts that read `SKILL.md` (WorkBuddy, Claude Code-style skill loaders):
+`skill/` is the method; `scripts/build-skill.mjs` bundles it with the engine into one self-contained folder that Claude Code, Codex and WorkBuddy-style skill loaders can load as-is:
 
 ```
-skill/
-├── SKILL.md
+skill/                          # source, stays in the repo
+├── SKILL.md                    # frontmatter: name shoulders-of-giants, description <= 500 chars
 ├── references/{query-recipes,platform-playbook,report-template}.md
-└── scripts/giants_search.py   # launcher; needs ../python/giants from this repo
+└── scripts/giants_search.py    # CLI launcher
+python/giants/                  # engine shared by DSH plugin, MCP server, CLI and skill
+scripts/mcp_server.py           # launcher for the MCP stdio server
+dist/shoulders-of-giants/       # built (git-ignored): SKILL.md + VERSION + references/ + scripts/{giants_search.py, mcp_server.py, giants/}
 ```
 
-Keep the repo layout intact so the launcher can find the engine, run with `python skill/scripts/giants_search.py ...`, or copy `python/` next to the skill wherever it is installed.
+```bash
+node scripts/build-skill.mjs    # rebuild dist/shoulders-of-giants/
+cp -r dist/shoulders-of-giants ~/.claude/skills/shoulders-of-giants   # or .claude/skills/ inside a project
+cp -r dist/shoulders-of-giants ~/.agents/skills/shoulders-of-giants   # Codex, or .agents/skills/ inside a project
+```
+
+The installed folder needs only Python 3.9+; both launchers find the bundled `scripts/giants/` package on their own.
 
 ## Contributing
 

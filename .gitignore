@@ -1,4 +1,5 @@
-# Runtime output — never commit these
+# Runtime output / build artifacts — never commit these
+dist/
 out/
 tmp/
 *.local.*

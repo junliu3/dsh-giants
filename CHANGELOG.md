@@ -3,6 +3,21 @@
 All notable changes to this project are documented here. Format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions use SemVer.
 
+## [0.2.0] — 2026-12-19
+
+### Added
+
+- **MCP server** (`python/giants/mcp_server.py` + `scripts/mcp_server.py`): stdio MCP server named `shoulders-of-giants` (newline-delimited JSON-RPC 2.0, stdlib only). Exposes `giants_search`, `giants_playbook`, `giants_save_report`, `giants_library`, `giants_doctor`; `initialize` returns workflow `instructions` so the model knows the 6 steps. Works with Claude Code, Codex CLI and any MCP client.
+- **Claude Code / Codex skill packaging**: `scripts/build-skill.mjs` assembles a self-contained `dist/shoulders-of-giants/` (SKILL.md + references + CLI launcher + MCP launcher + bundled engine); `scripts/install-agents.mjs` installs it to `~/.claude/skills/` and `~/.agents/skills/` and registers the MCP server via `claude mcp add --scope user` and `codex mcp add`.
+- Skill launchers now resolve the engine from either the repo layout or the bundled `scripts/giants/` package. `SKILL.md` frontmatter description tightened to ≤500 characters and mentions the MCP tools.
+- npm scripts `build:skill`, `install:agents`; "Use with Claude Code & Codex" docs in `README.md` / `README_zh.md`.
+- 12 new offline tests for the MCP server (JSON-RPC plumbing, every tool, subprocess stdio handshake) — 44 total.
+
+### Changed
+
+- Default library outside DSH is now `~/.shoulders-of-giants` (override: `GIANTS_DATA_DIR` or `--data-dir`). The DSH plugin is unchanged — it passes `~/.dsh/data/giants` explicitly through `GIANTS_DATA_DIR`.
+- Version bumped to 0.2.0.
+
 ## [0.1.0] — 2026-12-18
 
 First public release.

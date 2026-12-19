@@ -2,7 +2,7 @@
 
 [English](README.md) | **简体中文**
 
-**站在巨人的肩膀上 · Shoulders of Giants** —— 一个 [DeepSeek Harness](https://github.com/deepseek-ai) 插件：在你想做一个东西之前，先把全世界已经做过的翻一遍，看看做到哪了、有什么能直接抄、差异在哪、还值不值得做。
+**站在巨人的肩膀上 · Shoulders of Giants** —— 在你想做一个东西之前，先把全世界已经做过的翻一遍，看看做到哪了、有什么能直接抄、差异在哪、还值不值得做。一套引擎，三种入口：[DeepSeek Harness](https://github.com/deepseek-ai) 插件、**Claude Code / Codex 技能**，以及任何 MCP 客户端都能调用的 **MCP 服务器**（`shoulders-of-giants`）。
 
 告诉模型你想做什么。`dsh-giants` 并行搜索 GitHub、Hacker News、Reddit、Bilibili、Hugging Face、npm、Hackaday、V2EX，再按手册引导模型用网页搜索补查没有公开接口的平台（Product Hunt、抖音、小红书、公众号、X、LinkedIn、Threads、Discord、Substack、DIY / 3D 打印社区……），最终产出一份**先例尽职调查报告**：谁做过、做到哪一步、哪些可以直接拿来用、真正的空白在哪、该做 / 该 fork / 该组合还是该劝退。
 
@@ -18,6 +18,7 @@
 
 ## 特点
 
+- **一套引擎，三种入口** —— DeepSeek Harness 插件（`dsh-giants`）、Claude Code / Codex 技能（`shoulders-of-giants`）、MCP stdio 服务器；三者共用同一份 `python/giants/` 引擎和同样的 5 个工具。
 - **一次调用，八个数据源** —— GitHub 的 star / 许可 / 最近 push，HN 的 points / 评论，Reddit 的 score / 版块，B 站的播放 / UP 主 / 日期，Hugging Face 的下载量，npm 的月下载，Hackaday 的项目，V2EX 的帖子。无需任何密钥；`GITHUB_TOKEN` 可选，用来提高 GitHub 限额。
 - **单源失败只是数据，不是报错** —— 某个站点超时或 403 会以 `partial` / `error` 出现在 `source_status` 里，其它源照常返回。报告必须写明「哪些平台没覆盖到」，而不是假装没人做过。
 - **给模型的是方法论，不只是搜索** —— `giants_playbook` 提供 6 步工作流、六类查询词法（字面 / 品类 / 吐槽 / 机制 / 模板套件 / 平台黑话）、各平台 `site:` 配方和报告模板。附带的 `skill/` 目录是同一套方法打包成的独立技能。
@@ -75,6 +76,40 @@ npm run doctor
 
 检查项：Python 版本、引擎导入与分词器、报告库写权限、GitHub token（可选）、GitHub / HN / B 站 的联网可达性。每项失败都带修复提示。
 
+## 在 Claude Code / Codex 里使用
+
+一条命令生成独立技能目录，并把两个 agent 都接好（用户级配置，不碰你的项目目录）：
+
+```bash
+node scripts/install-agents.mjs
+```
+
+| 内容 | 位置 |
+|---|---|
+| Claude Code 个人技能 | `~/.claude/skills/shoulders-of-giants/` |
+| Codex 个人技能 | `~/.agents/skills/shoulders-of-giants/` |
+| Claude Code MCP 服务器 | `claude mcp add --scope user shoulders-of-giants -- python <skill>/scripts/mcp_server.py` |
+| Codex MCP 服务器 | `codex mcp add shoulders-of-giants -- python <skill>/scripts/mcp_server.py`（写入 `~/.codex/config.toml` 的 `[mcp_servers.shoulders-of-giants]`） |
+
+参数：`--claude`、`--codex`、`--skills-only`、`--python <exe>`、`--dry-run`。技能目录由 `skill/` + `python/giants/` 组装进 `dist/shoulders-of-giants/`，装完不再依赖本仓库，只需要 Python 3.9+。
+
+然后重启 agent：
+
+- **Claude Code** —— 输入 `/shoulders-of-giants`，或直接说想法（「我想做一个…先看看有没有人做过」）。MCP 工具会以 `giants_search`、`giants_playbook`、`giants_save_report`、`giants_library`、`giants_doctor` 出现；`claude mcp list` 应显示 `√ Connected`。
+- **Codex** —— 输入 `$shoulders-of-giants`，或直接说想法。技能从 `~/.agents/skills/` 发现（项目级放在 `.agents/skills/`），按 frontmatter 里的 `description` 触发；改动会自动检测（没生效就重启）。
+
+不想跑安装脚本时的手动步骤：
+
+```bash
+node scripts/build-skill.mjs                    # 生成 dist/shoulders-of-giants/
+cp -r dist/shoulders-of-giants ~/.claude/skills/shoulders-of-giants
+cp -r dist/shoulders-of-giants ~/.agents/skills/shoulders-of-giants
+claude mcp add --scope user shoulders-of-giants -- python ~/.claude/skills/shoulders-of-giants/scripts/mcp_server.py
+codex mcp add shoulders-of-giants -- python ~/.agents/skills/shoulders-of-giants/scripts/mcp_server.py
+```
+
+两层怎么分工：**技能**是方法论（6 步流程、六类扩词、平台手册、报告模板、五档判定），自带脚本即可独立跑；**MCP 服务器**是确定性的检索引擎（与 DSH 插件同一套 5 个工具、同样 8 个公开数据源），模型不必自己拼 shell 命令。两个都用或只用其中一个都行。不经过 DSH 时报告落在 `~/.shoulders-of-giants/`（可用 `GIANTS_DATA_DIR` 覆盖）；DSH 插件仍用 `~/.dsh/data/giants/`。
+
 ## 使用
 
 ### 对话里
@@ -125,6 +160,15 @@ python skill/scripts/giants_search.py --idea "..." -q "..." --profile ai --md ou
 
 常用参数：`--profile`、`--sources github,hn,reddit`、`--limit`、`--timeout`、`--json`（输出完整 JSON）、`--quiet`。
 
+手动启动 MCP stdio 服务器（Claude Code / Codex 实际拉起来的就是它）：
+
+```bash
+python scripts/mcp_server.py             # 在仓库根目录；安装后为 <skill>/scripts/mcp_server.py
+python scripts/mcp_server.py --version
+```
+
+stdout 只走 JSON-RPC；就绪日志和报错都写到 stderr。
+
 ## 产出位置
 
 每次检索、每份报告各占一个文件夹：
@@ -140,6 +184,8 @@ python skill/scripts/giants_search.py --idea "..." -q "..." --profile ai --md ou
         ├── report.md           巨人报告正文（0–8 节）
         └── meta.json           id、idea、slug、created_at、chars
 ```
+
+报告库根目录：DSH 插件里是 `~/.dsh/data/giants/`；不经过 DSH（MCP 服务器、技能 CLI、`python -m giants.cli`）默认是 `~/.shoulders-of-giants/`，可用 `GIANTS_DATA_DIR` 或 `--data-dir` 覆盖。DSH 插件始终通过 `GIANTS_DATA_DIR` 传入自己的路径。
 
 报告编号是 `YYYYMMDD-<slug>`（slug 只允许 `[a-z0-9-]`，为空时回退成 `idea`；同一天同一 slug 会得到 `-2`、`-3`）。`giants_library` 只接受匹配 `^[a-z0-9][a-z0-9-]{1,64}$` 的编号，坏编号无法跳出报告目录。
 
@@ -209,7 +255,10 @@ python skill/scripts/giants_search.py --idea "..." -q "..." --profile ai --md ou
 | 某一行是 `error` / `partial` | 受限网络下正常。模型应用 `site:` 搜索补查该平台，报告要在覆盖表里列出 |
 | GitHub `403` / 限流 | 未登录搜索接口限 10 次/分钟；一分钟内别连跑两次，或设 `githubToken` |
 | `doctor` 报告库检查失败 | 在 `cordis.patch.yml` 里把 `dataDir` 指到可写目录 |
-| 找不到保存的报告 | 看 `~/.dsh/data/giants/reports/`；`giants_save_report` 会返回编号 |
+| 找不到保存的报告 | DSH 看 `~/.dsh/data/giants/reports/`；Claude Code / Codex 看 `~/.shoulders-of-giants/reports/`；`giants_save_report` 会返回编号 |
+| Claude Code / Codex 看不到技能或工具 | 重跑 `node scripts/install-agents.mjs`，重启 agent，再查 `claude mcp list` / `codex mcp list` |
+| Claude Code 里 MCP 显示连接失败 | 手动跑 `python ~/.claude/skills/shoulders-of-giants/scripts/mcp_server.py`，应打印 `MCP server v0.2.0 ready` 并等待 stdin；若找不到 `python`，用 `--python C://path//to//python.exe` 重装 |
+| Claude Code 能触发但 Codex 不触发 | Codex 按 frontmatter 的 `description`（≤500 字）匹配，且读 `~/.agents/skills/`；确认目录位置（当前 Codex 不是 `~/.codex/skills/`） |
 
 ## 局限
 
@@ -220,18 +269,27 @@ python skill/scripts/giants_search.py --idea "..." -q "..." --profile ai --md ou
 - **判定是研判，不是保证**。它的质量取决于查询词和查证；报告保留查询词与原始证据，方便复跑和审计。
 - 一次一个点子，不做跨次检索的巨人的去重。
 
-## 作为独立技能
+## 仓库布局与独立技能
 
-`skill/` 是同一套方法打包成的技能（适用于能读取 `SKILL.md` 的宿主，如 WorkBuddy）：
+`skill/` 是方法论源码；`scripts/build-skill.mjs` 把它和引擎打包成一个自包含目录，Claude Code、Codex 以及 WorkBuddy 这类技能宿主都可以直接加载：
 
 ```
-skill/
-├── SKILL.md
+skill/                          # 源码，留在仓库里
+├── SKILL.md                    # frontmatter：name 为 shoulders-of-giants，description ≤ 500 字
 ├── references/{query-recipes,platform-playbook,report-template}.md
-└── scripts/giants_search.py   # 启动器；需要本仓库的 ../python/giants
+└── scripts/giants_search.py    # CLI 启动器
+python/giants/                  # 引擎，DSH 插件 / MCP 服务器 / CLI / 技能共用
+scripts/mcp_server.py           # MCP stdio 服务器启动器
+dist/shoulders-of-giants/       # 构建产物（已 git 忽略）：SKILL.md + VERSION + references/ + scripts/{giants_search.py, mcp_server.py, giants/}
 ```
 
-请保留仓库目录结构，让启动器能找到引擎；可以直接 `python skill/scripts/giants_search.py ...`，或把 `python/` 放到技能安装目录旁边。
+```bash
+node scripts/build-skill.mjs    # 重新生成 dist/shoulders-of-giants/
+cp -r dist/shoulders-of-giants ~/.claude/skills/shoulders-of-giants   # 或项目内 .claude/skills/
+cp -r dist/shoulders-of-giants ~/.agents/skills/shoulders-of-giants   # Codex，或项目内 .agents/skills/
+```
+
+装好的目录只需要 Python 3.9+，两个启动器都会自己找到内置的 `scripts/giants/` 包。
 
 ## 参与贡献
 

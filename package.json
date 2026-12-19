@@ -1,7 +1,7 @@
 {
   "name": "dsh-giants",
-  "version": "0.1.0",
-  "description": "DeepSeek Harness plugin: 站在巨人的肩膀上 (Shoulders of Giants) — prior-art search across GitHub, Hacker News, Reddit, Bilibili and more before you build anything.",
+  "version": "0.2.0",
+  "description": "Shoulders of Giants — 站在巨人的肩膀上: prior-art search before you build. Ships as a DeepSeek Harness plugin, a Claude Code / Codex skill, and an MCP server (GitHub, Hacker News, Reddit, Bilibili, Product Hunt and more).",
   "type": "module",
   "main": "lib/index.js",
   "exports": {
@@ -21,7 +21,9 @@
     "doctor": "node scripts/doctor.mjs",
     "selftest": "node scripts/selftest.mjs",
     "check": "node scripts/check-manifest.mjs",
-    "test": "python -m unittest discover -s tests -t . -v"
+    "test": "python -m unittest discover -s tests -t . -v",
+    "build:skill": "node scripts/build-skill.mjs",
+    "install:agents": "node scripts/install-agents.mjs"
   },
   "keywords": [
     "dsh",
@@ -38,7 +40,14 @@
     "reddit",
     "bilibili",
     "product-hunt",
-    "skill"
+    "skill",
+    "mcp",
+    "mcp-server",
+    "claude-code",
+    "claude-code-skill",
+    "codex",
+    "codex-skill",
+    "agent-skills"
   ],
   "author": "junliu3",
   "license": "MIT",

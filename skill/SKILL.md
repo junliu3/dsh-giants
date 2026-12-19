@@ -1,6 +1,6 @@
 ---
 name: shoulders-of-giants
-description: 站在巨人的肩膀上（Shoulders of Giants）。当用户提出想做一个东西——产品、App、小程序、网站、浏览器插件、AI 应用、硬件、DIY 项目、3D 打印件、内容账号、实体商品或副业——想先知道"有没有人做过、做到什么程度、有没有现成的可以抄/复用/买、我的差异化在哪、还值不值得做"，或要求做先例检索、同类方案/竞品调研、避免重复造轮子时使用。跨 GitHub、Hacker News、Reddit、Product Hunt、Bilibili、抖音、小红书、公众号、X、LinkedIn、Facebook、Threads、Discord、Medium、Substack、DIY/创客与 3D 打印社区检索，产出巨人地图、异同对比矩阵、缺口归因和做/不做建议。
+description: 站在巨人的肩膀上 (Shoulders of Giants)：先例检索/竞品调研/防重复造轮子。当用户想做一个东西（产品、App、小程序、网站、插件、AI 应用、硬件、DIY、3D 打印件、内容账号、实体商品、副业），想先知道有没有人做过、做到什么程度、有什么能直接用/复用/买、差异化在哪、值不值得做时使用。跨 GitHub、Hacker News、Reddit、Product Hunt、Bilibili、抖音、小红书、公众号、X、LinkedIn、Facebook、Threads、Discord、Medium、Substack、DIY/3D 打印社区检索，产出巨人地图、对比矩阵、缺口归因、复用清单与五档判定。
 agent_created: true
 ---
 
@@ -131,3 +131,5 @@ python scripts/giants_search.py --idea "<点子一句话>" --profile <profile> \
 | `references/platform-playbook.md` | 第 3 步选 profile、写 WebSearch 语法、判断平台覆盖与坑时读对应小节 |
 | `references/report-template.md` | 第 6 步写报告时套用 |
 | `scripts/giants_search.py` | 第 3 步运行；`python scripts/giants_search.py --help` 看参数 |
+
+> 如果宿主提供了 `giants_search` / `giants_playbook` / `giants_save_report` / `giants_library` / `giants_doctor` 这些 **MCP 工具**（Claude Code、Codex 等），可直接调用它们：同样的数据源、profile、状态表与报告库，能力与本节脚本等价（`giants_playbook` 就是本目录手册的读取入口）。没有 MCP 工具时，用本目录脚本 + 宿主自带的网页搜索。

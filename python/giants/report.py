@@ -15,8 +15,9 @@ def resolve_data_dir(data_dir=None):
     env = os.environ.get("GIANTS_DATA_DIR")
     if env:
         return Path(env)
-    dsh_home = os.environ.get("DSH_HOME") or os.path.join(os.path.expanduser("~"), ".dsh")
-    return Path(dsh_home) / "data" / "giants"
+    # Agent-neutral default for the MCP server / CLI. The DSH plugin always
+    # passes GIANTS_DATA_DIR (its own ~/.dsh/data/giants), so it is unaffected.
+    return Path(os.path.expanduser("~")) / ".shoulders-of-giants"
 
 
 def slugify(text, max_len=32):
